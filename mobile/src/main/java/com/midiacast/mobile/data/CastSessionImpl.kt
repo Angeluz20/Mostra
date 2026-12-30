@@ -7,7 +7,6 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import com.midiacast.mobile.CastService
 import com.midiacast.protocol.ControlClient
-import com.midiacast.protocol.MediaKind
 import com.midiacast.protocol.MediaServer
 import com.midiacast.protocol.MediaSource
 import com.midiacast.protocol.Message
@@ -40,7 +39,6 @@ class CastSessionImpl(
     private var client: ControlClient? = null
     private var server: MediaServer? = null
     private var connecting: Job? = null
-
     override fun connect(endpoint: TvEndpoint, pin: String) {
         disconnect()
         _state.update { it.copy(link = Link.Connecting, error = null) }
@@ -71,6 +69,7 @@ class CastSessionImpl(
                     onMessage = { message -> scope.launch { onMessage(connected, message) } },
                     onLost = { scope.launch { onLost(connected) } },
                 )
+                connected.send(Message.VolumeQuery)
                 startService()
             }
 
@@ -91,6 +90,7 @@ class CastSessionImpl(
                 if (it.currentId == message.id) it.copy(status = message) else it
             }
 
+            is Message.Volume -> _state.update { it.copy(volume = message) }
             is Message.Failed -> _state.update { it.copy(error = CastError.PLAYBACK) }
             Message.Stop -> _state.update { it.copy(currentId = null, status = null) }
             else -> Unit
@@ -109,7 +109,19 @@ class CastSessionImpl(
         server?.close()
         client = null
         server = null
-        _state.update { it.copy(link = Link.Disconnected, currentId = null, status = null, error = null) }
+        _state.update {
+            it.copy(
+                link = Link.Disconnected,
+                currentId = null,
+                status = null,
+                error = null,
+                volume = null,
+            )
+        }
+    }
+
+    override fun report(error: CastError) {
+        _state.update { it.copy(error = error) }
     }
 
     override fun addMedia(uris: List<String>) {
@@ -123,7 +135,7 @@ class CastSessionImpl(
 
     override fun show(item: CastItem) {
         _state.update { it.copy(currentId = item.id, status = null, error = null) }
-        client?.send(Message.Load(item.id, item.kind))
+        client?.send(Message.Load(item.id))
     }
 
     override fun send(command: Message) {
@@ -133,6 +145,18 @@ class CastSessionImpl(
     override fun stopMedia() {
         _state.update { it.copy(currentId = null, status = null) }
         client?.send(Message.Stop)
+    }
+
+    override fun stepVolume(direction: Int) {
+        client?.send(Message.VolumeStep(direction))
+    }
+
+    override fun setVolume(percent: Int) {
+        client?.send(Message.VolumeSet(percent))
+    }
+
+    override fun toggleMute() {
+        client?.send(Message.VolumeMute)
     }
 
     private fun startService() {
@@ -146,11 +170,7 @@ class CastSessionImpl(
     private fun describe(uriText: String): CastItem? {
         val uri = Uri.parse(uriText)
         val mime = context.contentResolver.getType(uri) ?: return null
-        val kind = when {
-            mime.startsWith("image/") -> MediaKind.PHOTO
-            mime.startsWith("video/") -> MediaKind.VIDEO
-            else -> return null
-        }
+        if (!mime.startsWith("video/")) return null
         val size = try {
             context.contentResolver.openAssetFileDescriptor(uri, "r")?.use {
                 if (it.length >= 0) it.length else it.parcelFileDescriptor.statSize
@@ -161,7 +181,7 @@ class CastSessionImpl(
             null
         }
         if (size == null || size <= 0) return null
-        return CastItem(UUID.randomUUID().toString().replace("-", ""), uriText, kind, mime, size)
+        return CastItem(UUID.randomUUID().toString().replace("-", ""), uriText, mime, size)
     }
 
     private fun source(id: String): MediaSource? {

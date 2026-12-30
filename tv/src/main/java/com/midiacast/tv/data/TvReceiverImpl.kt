@@ -28,26 +28,30 @@ class TvReceiverImpl(context: Context) : TvReceiver, ControlServer.Listener {
     override val state: StateFlow<ReceiverState> = _state.asStateFlow()
     override val commands: SharedFlow<PlayerCommand> = _commands.asSharedFlow()
 
+    private val volume = TvVolume(context, ::reportVolume)
     private var server: ControlServer? = null
     private var registration: NsdManager.RegistrationListener? = null
     private var mediaBaseUrl = ""
     private var sequence = 0
 
+
     override fun start() {
         if (server != null) return
         val control = ControlServer(guard, name, this).apply { start() }
         server = control
+        volume.start()
         val ip = localAddress()
-        _state.update { it.copy(pin = guard.pin, address = ip?.let { host -> "$host:${control.port}" }) }
+        _state.update { it.copy(pin = guard.pin, host = ip, port = control.port) }
         register(control.port)
     }
 
     override fun stop() {
         registration?.let { runCatching { nsd.unregisterService(it) } }
         registration = null
+        volume.stop()
         server?.close()
         server = null
-        _state.update { it.copy(connected = false, media = null) }
+        _state.update { it.reset() }
     }
 
     override fun dismissMedia() {
@@ -64,30 +68,59 @@ class TvReceiverImpl(context: Context) : TvReceiver, ControlServer.Listener {
     }
 
     override fun onPaired(host: String, mediaPort: Int, token: String) {
-        val authority = if (':' in host) "[${host.substringBefore('%')}]" else host
-        mediaBaseUrl = "http://$authority:$mediaPort/$token"
-        _state.update { it.copy(connected = true, media = null) }
+        mediaBaseUrl = baseUrl(host, mediaPort, token)
+        _state.update { it.reset().copy(connected = true) }
     }
 
     override fun onMessage(message: Message) {
         when (message) {
-            is Message.Load -> {
-                if (!message.id.all(Char::isLetterOrDigit)) return
-                val media = RemoteMedia(message.id, message.kind, "$mediaBaseUrl/${message.id}", ++sequence)
-                _state.update { it.copy(media = media) }
-            }
-
+            is Message.Load -> show(message.id)
             Message.Play -> _commands.tryEmit(PlayerCommand.Play)
             Message.Pause -> _commands.tryEmit(PlayerCommand.Pause)
             is Message.Seek -> _commands.tryEmit(PlayerCommand.SeekTo(message.positionMs))
             Message.Stop -> _state.update { it.copy(media = null) }
+            Message.VolumeQuery -> reportVolume()
+            is Message.VolumeStep -> {
+                volume.step(message.direction)
+                reportVolume()
+            }
+
+            is Message.VolumeSet -> {
+                volume.set(message.percent)
+                reportVolume()
+            }
+
+            Message.VolumeMute -> {
+                volume.toggleMute()
+                reportVolume()
+            }
+
             else -> Unit
         }
     }
 
     override fun onDisconnected() {
-        _state.update { it.copy(connected = false, media = null) }
+        _state.update { it.reset() }
     }
+
+    private fun reportVolume() {
+        server?.send(volume.current() ?: return)
+    }
+
+    private fun show(id: String) {
+        if (!id.isSafeId()) return
+        val media = RemoteMedia(id, "$mediaBaseUrl/$id", ++sequence)
+        _state.update { it.copy(media = media) }
+    }
+
+    private fun baseUrl(host: String, port: Int, token: String): String {
+        val authority = if (':' in host) "[${host.substringBefore('%')}]" else host
+        return "http://$authority:$port/$token"
+    }
+
+    private fun String.isSafeId() = isNotEmpty() && all(Char::isLetterOrDigit)
+
+    private fun ReceiverState.reset() = ReceiverState(name = name, pin = pin, host = host, port = port)
 
     override fun onPinChanged(pin: String) {
         _state.update { it.copy(pin = pin) }
@@ -95,7 +128,7 @@ class TvReceiverImpl(context: Context) : TvReceiver, ControlServer.Listener {
 
     private fun register(port: Int) {
         val info = NsdServiceInfo().apply {
-            serviceName = "MidiaCast $name"
+            serviceName = name
             serviceType = SERVICE_TYPE
             setPort(port)
         }

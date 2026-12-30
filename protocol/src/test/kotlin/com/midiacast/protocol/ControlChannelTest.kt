@@ -51,8 +51,8 @@ class ControlChannelTest {
 
         assertEquals("Sala", client.tvName)
         assertEquals("paired 4000 tok", next())
-        client.send(Message.Load("1", MediaKind.PHOTO))
-        assertEquals("Load(id=1, kind=PHOTO)", next())
+        client.send(Message.Load("1"))
+        assertEquals("Load(id=1)", next())
         server.send(Message.Status("1", 5, 10, true))
         assertEquals(Message.Status("1", 5, 10, true), received.poll(5, TimeUnit.SECONDS))
         client.close()

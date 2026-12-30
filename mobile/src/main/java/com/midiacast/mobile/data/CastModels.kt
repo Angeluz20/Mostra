@@ -1,12 +1,10 @@
 package com.midiacast.mobile.data
 
-import com.midiacast.protocol.MediaKind
 import com.midiacast.protocol.Message
 
 data class CastItem(
     val id: String,
     val uri: String,
-    val kind: MediaKind,
     val mimeType: String,
     val size: Long,
 )
@@ -15,7 +13,7 @@ data class Tv(val name: String)
 
 data class TvEndpoint(val host: String, val port: Int)
 
-enum class CastError { WRONG_PIN, LOCKED, INCOMPATIBLE, UNREACHABLE, LOST, PLAYBACK }
+enum class CastError { WRONG_PIN, LOCKED, INCOMPATIBLE, UNREACHABLE, LOST, PLAYBACK, INVALID_CODE, SCANNER }
 
 sealed interface Link {
     data object Disconnected : Link
@@ -29,7 +27,9 @@ data class CastState(
     val currentId: String? = null,
     val status: Message.Status? = null,
     val error: CastError? = null,
+    val volume: Message.Volume? = null,
 )
+
 
 fun List<CastItem>.neighbor(currentId: String?, step: Int): CastItem? {
     if (isEmpty()) return null

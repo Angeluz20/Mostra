@@ -17,6 +17,8 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -42,6 +44,8 @@ fun VideoContent(media: RemoteMedia, viewModel: TvViewModel, modifier: Modifier 
     DisposableEffect(player) {
         onDispose { player.release() }
     }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
 
     DisposableEffect(media.sequence) {
         val listener = object : Player.Listener {

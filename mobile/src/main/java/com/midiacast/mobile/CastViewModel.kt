@@ -2,14 +2,17 @@ package com.midiacast.mobile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.midiacast.mobile.data.CastError
 import com.midiacast.mobile.data.CastItem
 import com.midiacast.mobile.data.CastSession
 import com.midiacast.mobile.data.Tv
 import com.midiacast.mobile.data.TvDiscovery
+import com.midiacast.mobile.data.TvEndpoint
 import com.midiacast.mobile.data.neighbor
 import com.midiacast.mobile.data.parseEndpoint
 import com.midiacast.protocol.CONTROL_PORT
 import com.midiacast.protocol.Message
+import com.midiacast.protocol.PairingLink
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -32,9 +35,20 @@ class CastViewModel(
                 is Target.Discovered -> discovery.resolve(target.tv)
                 is Target.Manual -> parseEndpoint(target.address, CONTROL_PORT)
             }
-            session.connect(endpoint ?: return@launch, pin)
+            if (endpoint == null) session.report(CastError.UNREACHABLE) else session.connect(endpoint, pin)
         }
     }
+
+    fun connectScanned(content: String) {
+        val link = PairingLink.parse(content)
+        if (link == null) {
+            session.report(CastError.INVALID_CODE)
+        } else {
+            session.connect(TvEndpoint(link.host, link.port), link.pin)
+        }
+    }
+
+    fun reportScannerFailure() = session.report(CastError.SCANNER)
 
     fun disconnect() = session.disconnect()
 
@@ -55,4 +69,10 @@ class CastViewModel(
     fun seek(positionMs: Long) = session.send(Message.Seek(positionMs))
 
     fun stopMedia() = session.stopMedia()
+
+    fun stepVolume(direction: Int) = session.stepVolume(direction)
+
+    fun setVolume(percent: Int) = session.setVolume(percent)
+
+    fun toggleMute() = session.toggleMute()
 }

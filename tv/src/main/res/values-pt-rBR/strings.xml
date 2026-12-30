@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="waiting_title">Seus vídeos,\nna tela grande.</string>
+    <string name="step_open">Abra o Mostra no celular, na mesma rede Wi-Fi.</string>
+    <string name="step_scan">Toque em “Escanear QR Code”.</string>
+    <string name="step_pin">Ou escolha “%1$s” e digite o PIN.</string>
+    <string name="address_label">Endereço: %1$s</string>
+    <string name="no_network">Sem rede local</string>
+    <string name="qr_description">QR Code de pareamento</string>
+    <string name="connected_title">Celular conectado</string>
+    <string name="connected">Escolha um vídeo no celular.</string>
+    <string name="privacy">Sem conta. Sem nuvem. Nada fica salvo nesta TV.</string>
+</resources>

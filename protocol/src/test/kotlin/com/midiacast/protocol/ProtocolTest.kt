@@ -10,7 +10,7 @@ class ProtocolTest {
     fun `messages survive a round trip`() {
         val messages = listOf(
             Message.Hello(PROTOCOL_VERSION, "123456", 5000, "abc"),
-            Message.Load("1", MediaKind.VIDEO),
+            Message.Load("1"),
             Message.Play,
             Message.Rejected(RejectReason.LOCKED),
         )

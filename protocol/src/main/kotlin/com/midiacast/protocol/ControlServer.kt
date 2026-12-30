@@ -73,20 +73,26 @@ class ControlServer(
             connection.timeout(IDLE_TIMEOUT_MS)
             while (true) {
                 val message = connection.receive() ?: break
-                synchronized(lock) {
-                    if (active === connection) {
-                        if (message is Message.Ping) connection.send(message) else listener.onMessage(message)
-                    }
-                }
+                synchronized(lock) { dispatch(connection, message) }
             }
         } finally {
             connections -= connection
-            synchronized(lock) {
-                if (active === connection) {
-                    active = null
-                    listener.onDisconnected()
-                }
-            }
+            synchronized(lock) { leave(connection) }
+        }
+    }
+
+    private fun dispatch(connection: Connection, message: Message) {
+        when {
+            connection !== active -> return
+            message is Message.Ping -> connection.send(message)
+            else -> listener.onMessage(message)
+        }
+    }
+
+    private fun leave(connection: Connection) {
+        if (active === connection) {
+            active = null
+            listener.onDisconnected()
         }
     }
 
@@ -117,7 +123,7 @@ class ControlServer(
     }
 
     private companion object {
-        const val MAX_CONNECTIONS = 4
+        const val MAX_CONNECTIONS = 10
         const val HELLO_TIMEOUT_MS = 10_000
         const val IDLE_TIMEOUT_MS = 20_000
 

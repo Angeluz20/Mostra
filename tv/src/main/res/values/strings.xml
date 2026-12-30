@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MidiaCast TV</string>
-    <string name="waiting_title">Envie fotos e vídeos para esta TV</string>
-    <string name="waiting_instructions">Abra o MidiaCast no celular, na mesma rede Wi-Fi, e escolha “%1$s”.</string>
-    <string name="pin_label">PIN de pareamento</string>
-    <string name="address_label">Endereço: %1$s</string>
-    <string name="no_network">Sem rede local</string>
-    <string name="connected">Celular conectado. Escolha uma foto ou um vídeo.</string>
-    <string name="photo_description">Foto enviada pelo celular</string>
+    <string name="app_name" translatable="false">Mostra</string>
+    <string name="waiting_title">Your videos,\non the big screen.</string>
+    <string name="step_open">Open Mostra on your phone, on the same Wi-Fi network.</string>
+    <string name="step_scan">Tap “Scan QR code”.</string>
+    <string name="step_pin">Or choose “%1$s” and enter the PIN.</string>
+    <string name="pin_label" translatable="false">PIN</string>
+    <string name="address_label">Address: %1$s</string>
+    <string name="no_network">No local network</string>
+    <string name="qr_description">Pairing QR code</string>
+    <string name="connected_title">Phone connected</string>
+    <string name="connected">Choose a video on your phone.</string>
+    <string name="privacy">No account. No cloud. Nothing is saved on this TV.</string>
 </resources>

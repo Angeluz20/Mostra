@@ -7,12 +7,9 @@ import kotlinx.serialization.json.Json
 
 const val SERVICE_TYPE = "_midiacast._tcp."
 const val CONTROL_PORT = 47800
-const val PROTOCOL_VERSION = 1
+const val PROTOCOL_VERSION = 4
 const val PIN_LENGTH = 6
-private const val MAX_LINE_BYTES = 8 * 1024
-
-@Serializable
-enum class MediaKind { PHOTO, VIDEO }
+private const val MAX_LINE_BYTES = 64 * 1024
 
 @Serializable
 enum class RejectReason { WRONG_PIN, LOCKED, INCOMPATIBLE }
@@ -25,7 +22,7 @@ sealed interface Message {
 
     @Serializable
     @SerialName("load")
-    data class Load(val id: String, val kind: MediaKind) : Message
+    data class Load(val id: String) : Message
 
     @Serializable
     @SerialName("play")
@@ -67,6 +64,26 @@ sealed interface Message {
     @Serializable
     @SerialName("failed")
     data class Failed(val id: String) : Message
+
+    @Serializable
+    @SerialName("volume_query")
+    data object VolumeQuery : Message
+
+    @Serializable
+    @SerialName("volume_step")
+    data class VolumeStep(val direction: Int) : Message
+
+    @Serializable
+    @SerialName("volume_set")
+    data class VolumeSet(val percent: Int) : Message
+
+    @Serializable
+    @SerialName("volume_mute")
+    data object VolumeMute : Message
+
+    @Serializable
+    @SerialName("volume")
+    data class Volume(val percent: Int, val muted: Boolean) : Message
 }
 
 object MessageCodec {

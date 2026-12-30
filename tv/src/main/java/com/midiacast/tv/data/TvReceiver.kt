@@ -1,18 +1,22 @@
 package com.midiacast.tv.data
 
-import com.midiacast.protocol.MediaKind
+import com.midiacast.protocol.PairingLink
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
-data class RemoteMedia(val id: String, val kind: MediaKind, val url: String, val sequence: Int)
+data class RemoteMedia(val id: String, val url: String, val sequence: Int)
 
 data class ReceiverState(
     val name: String,
     val pin: String,
-    val address: String? = null,
+    val host: String? = null,
+    val port: Int = 0,
     val connected: Boolean = false,
     val media: RemoteMedia? = null,
-)
+) {
+    val address: String? get() = host?.let { "$it:$port" }
+    val pairingLink: String? get() = host?.let { PairingLink(it, port, pin).encode() }
+}
 
 sealed interface PlayerCommand {
     data object Play : PlayerCommand

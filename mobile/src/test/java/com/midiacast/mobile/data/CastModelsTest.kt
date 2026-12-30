@@ -1,12 +1,11 @@
 package com.midiacast.mobile.data
 
-import com.midiacast.protocol.MediaKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CastModelsTest {
-    private val items = listOf("a", "b", "c").map { CastItem(it, it, MediaKind.PHOTO, "image/jpeg", 1) }
+    private val items = listOf("a", "b", "c").map { CastItem(it, it, "video/mp4", 1) }
 
     @Test
     fun `next and previous wrap around`() {
