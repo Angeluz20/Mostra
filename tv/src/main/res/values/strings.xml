@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MidiaCast TV</string>
+    <string name="waiting_title">Envie fotos e vídeos para esta TV</string>
+    <string name="waiting_instructions">Abra o MidiaCast no celular, na mesma rede Wi-Fi, e escolha “%1$s”.</string>
+    <string name="pin_label">PIN de pareamento</string>
+    <string name="address_label">Endereço: %1$s</string>
+    <string name="no_network">Sem rede local</string>
+    <string name="connected">Celular conectado. Escolha uma foto ou um vídeo.</string>
+    <string name="photo_description">Foto enviada pelo celular</string>
+</resources>
